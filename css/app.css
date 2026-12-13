@@ -110,6 +110,8 @@ dialog.item-dialog::backdrop { background: rgba(10, 39, 51, .55); }
   background: var(--white); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px;
   display: flex; flex-wrap: wrap; gap: 16px;
 }
+/* Table rows carry .record for the click handler but keep table layout. */
+tr.record { display: table-row; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
 .record .thumbs { display: flex; gap: 6px; flex-wrap: wrap; flex: 0 0 auto; }
 .record .thumbs img { width: 96px; height: 96px; object-fit: cover; border-radius: 8px; }
 .record .info { flex: 1 1 280px; min-width: 0; display: grid; gap: 6px; align-content: start; }

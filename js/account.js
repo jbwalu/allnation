@@ -182,9 +182,10 @@
 
   async function loadRequests() {
     var box = document.getElementById("my-requests");
+    var me = await A.getProfile();
     var res = await A.sb.from("requests")
       .select("id,method,preferred_date,preferred_time,status,scheduled_at,staff_note,created_at,items(ref,title,photos)")
-      .order("created_at", { ascending: false });
+      .eq("client_id", me.id).order("created_at", { ascending: false });
     if (res.error) { box.innerHTML = '<p class="status-line is-error">' + A.esc(A.friendlyError(res.error)) + "</p>"; return; }
     if (!res.data.length) { box.innerHTML = '<p class="empty-state">You have not requested any items yet.</p>'; return; }
     var urls = await A.photoUrls(res.data.map(function (r) { return (r.items && r.items.photos[0]) || ""; }));
@@ -205,9 +206,10 @@
 
   async function loadOffers() {
     var box = document.getElementById("my-offers");
+    var me = await A.getProfile();
     var res = await A.sb.from("offers")
       .select("id,title,category,photos,method,status,scheduled_at,staff_note,created_at")
-      .order("created_at", { ascending: false });
+      .eq("donor_id", me.id).order("created_at", { ascending: false });
     if (res.error) { box.innerHTML = '<p class="status-line is-error">' + A.esc(A.friendlyError(res.error)) + "</p>"; return; }
     if (!res.data.length) { box.innerHTML = '<p class="empty-state">You have not offered any items yet.</p>'; return; }
     var urls = await A.photoUrls(res.data.map(function (o) { return o.photos[0]; }));
