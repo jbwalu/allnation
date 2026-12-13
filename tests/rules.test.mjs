@@ -1,0 +1,141 @@
+// Checks the database rules against a local Supabase (see docs/SETUP.md, "Testing").
+import { createClient } from '@supabase/supabase-js';
+import { execSync } from 'node:child_process';
+
+const URL = 'http://127.0.0.1:54321';
+const ANON = process.env.ANON;
+const DB = 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+const sql = (q) => execSync(`psql "${DB}" -tAc "${q.replace(/"/g, '\\"')}"`).toString().trim();
+
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) { pass++; console.log('  ok  ', msg); } else { fail++; console.log('  FAIL', msg); } };
+
+async function user(email, meta = {}) {
+  const c = createClient(URL, ANON, { auth: { persistSession: false } });
+  const { error } = await c.auth.signUp({ email, password: 'Passw0rd!long', options: { data: meta } });
+  if (error) throw error;
+  return c;
+}
+const uid = async (c) => (await c.auth.getUser()).data.user.id;
+const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+
+const run = Date.now();
+const donor = await user(`donor${run}@example.com`, { full_name: 'Dana Donor', phone: '0700' });
+const client = await user(`client${run}@example.com`, { full_name: 'Cal Client' });
+const client2 = await user(`client2${run}@example.com`, { full_name: 'Cara Client' });
+const staff = await user(`staff${run}@example.com`, { full_name: 'Sam Staff' });
+const anon = createClient(URL, ANON, { auth: { persistSession: false } });
+const [donorId, clientId, client2Id, staffId] = await Promise.all([donor, client, client2, staff].map(uid));
+sql(`update public.profiles set role='staff' where id='${staffId}'`);
+
+console.log('Profiles');
+let r = await donor.from('profiles').select('*').single();
+ok(r.data?.full_name === 'Dana Donor' && r.data.phone === '0700', 'profile created from sign-up details');
+r = await donor.from('profiles').select('id');
+ok(r.data.length === 1, 'member sees only own profile');
+r = await donor.from('profiles').update({ role: 'staff' }).eq('id', donorId);
+ok(!!r.error, 'member cannot make themselves staff');
+r = await client.from('profiles').update({ client_status: 'approved' }).eq('id', clientId);
+ok(!!r.error, 'member cannot approve themselves');
+r = await client.from('profiles').update({ client_status: 'pending', household_size: 4 }).eq('id', clientId);
+ok(!r.error, 'member can ask to become a client');
+r = await staff.from('profiles').select('id');
+ok(r.data.length >= 4, 'staff see all profiles');
+r = await staff.from('profiles').update({ client_status: 'approved' }).eq('id', clientId).select().single();
+ok(r.data?.household_ref?.startsWith('H-'), 'staff approve client; household ref assigned: ' + r.data?.household_ref);
+await staff.from('profiles').update({ client_status: 'approved' }).eq('id', client2Id);
+
+console.log('Photos');
+const path = `${donorId}/sofa.png`;
+r = await donor.storage.from('photos').upload(path, png, { contentType: 'image/png' });
+ok(!r.error, 'donor uploads photo to own folder');
+r = await donor.storage.from('photos').upload(`${clientId}/x.png`, png, { contentType: 'image/png' });
+ok(!!r.error, 'donor cannot upload into another folder');
+r = await anon.storage.from('photos').upload(`x/x.png`, png, { contentType: 'image/png' });
+ok(!!r.error, 'visitor cannot upload');
+r = await anon.storage.from('photos').createSignedUrl(path, 60);
+ok(!!r.error, 'visitor cannot see photo of an offer not yet in stock');
+r = await staff.storage.from('photos').createSignedUrl(path, 60);
+ok(!r.error, 'staff can see offer photos');
+
+console.log('Offers');
+r = await donor.from('offers').insert({ category: 'Furniture', title: 'Grey sofa', condition: 'Good', method: 'collection', photos: [path] }).select();
+ok(!!r.error && /address/.test(r.error.message), 'collection without address rejected: ' + r.error?.message);
+r = await donor.from('offers').insert({ category: 'Furniture', title: 'Grey sofa', condition: 'Good', method: 'collection', address: '1 Test St', postcode: 'BT1 1AA', photos: [path], status: 'received' }).select().single();
+ok(!r.error && r.data.status === 'submitted', 'donor offer saved, status forced to submitted');
+const offerId = r.data.id;
+r = await client.from('offers').select('*');
+ok(r.data.length === 0, 'other members cannot see the offer (address stays private)');
+r = await anon.from('offers').select('*');
+ok((r.data ?? []).length === 0, 'visitors cannot see offers');
+r = await donor.from('offers').update({ status: 'accepted' }).eq('id', offerId).select();
+ok(!!r.error, 'donor cannot accept own offer');
+r = await donor.rpc('receive_offer', { p_offer: offerId });
+ok(!!r.error, 'donor cannot receive offer into stock');
+r = await staff.from('offers').update({ status: 'scheduled', scheduled_at: new Date(Date.now() + 864e5).toISOString() }).eq('id', offerId).select().single();
+ok(r.data?.status === 'scheduled', 'staff schedule the collection');
+r = await staff.rpc('receive_offer', { p_offer: offerId, p_location: 'Store room A' });
+ok(r.data?.ref?.startsWith('ANM-'), 'staff receive offer -> item ' + r.data?.ref);
+const itemId = r.data.id;
+r = await donor.from('offers').select('status').eq('id', offerId).single();
+ok(r.data.status === 'received', 'donor sees offer as received');
+r = await anon.storage.from('photos').createSignedUrl(path, 60);
+ok(!r.error, 'visitors can see photos of available items');
+
+console.log('Catalogue and requests');
+r = await anon.from('items').select('ref,title,status');
+ok(r.data.some((i) => i.id === itemId || i.title === 'Grey sofa'), 'visitors can browse available items');
+r = await anon.from('items').insert({ category: 'Other', title: 'x', condition: 'Good' });
+ok(!!r.error, 'visitors cannot add items');
+r = await donor.from('items').update({ status: 'given' }).eq('id', itemId).select();
+ok(!!r.error || r.data.length === 0, 'members cannot change items');
+r = await donor.from('requests').insert({ item_id: itemId, method: 'pickup' }).select();
+ok(!!r.error && /approved/.test(r.error.message), 'unapproved member cannot request: ' + r.error?.message);
+r = await client.from('requests').insert({ item_id: itemId, method: 'delivery' }).select();
+ok(!!r.error && /address/.test(r.error.message), 'delivery without address rejected');
+r = await client.from('requests').insert({ item_id: itemId, method: 'delivery', delivery_address: '2 Client Rd', preferred_date: '2026-12-20', preferred_time: 'Morning', status: 'completed' }).select().single();
+ok(!r.error && r.data.status === 'requested', 'approved client requests item, status forced to requested');
+const reqId = r.data.id;
+r = await client.from('requests').insert({ item_id: itemId, method: 'pickup' }).select();
+ok(!!r.error, 'same client cannot request the same item twice');
+r = await client2.from('requests').insert({ item_id: itemId, method: 'pickup' }).select().single();
+ok(!r.error, 'second household can also request it');
+const req2Id = r.data.id;
+r = await client2.from('requests').select('*');
+ok(r.data.length === 1, 'clients only see their own requests');
+r = await client.from('requests').update({ status: 'approved' }).eq('id', reqId).select();
+ok(!!r.error, 'client cannot approve own request');
+
+r = await staff.from('requests').update({ status: 'scheduled', scheduled_at: '2026-12-20T10:00:00Z' }).eq('id', reqId).select().single();
+ok(r.data?.status === 'scheduled', 'staff schedule delivery');
+r = await staff.from('items').select('status').eq('id', itemId).single();
+ok(r.data.status === 'reserved', 'item becomes reserved');
+r = await client2.from('requests').select('status,staff_note').eq('id', req2Id).single();
+ok(r.data.status === 'declined', 'other household request auto-declined: ' + r.data.staff_note);
+r = await anon.from('items').select('id').eq('id', itemId);
+ok(r.data.length === 0, 'reserved item leaves the public catalogue');
+r = await client.from('items').select('title,status').eq('id', itemId).single();
+ok(r.data?.status === 'reserved', 'requesting client can still see the reserved item');
+
+r = await client.from('requests').update({ status: 'cancelled' }).eq('id', reqId).select().single();
+ok(r.data?.status === 'cancelled', 'client can cancel own request');
+r = await staff.from('items').select('status').eq('id', itemId).single();
+ok(r.data.status === 'available', 'cancelling puts the item back in the catalogue');
+
+r = await client2.from('requests').insert({ item_id: itemId, method: 'pickup', preferred_date: '2026-12-21' }).select().single();
+const req3 = r.data.id;
+await staff.from('requests').update({ status: 'approved' }).eq('id', req3);
+r = await staff.from('requests').update({ status: 'completed' }).eq('id', req3).select().single();
+r = await staff.from('items').select('status,given_at').eq('id', itemId).single();
+ok(r.data.status === 'given' && r.data.given_at, 'completed request marks item given (stock out)');
+
+console.log('Limits');
+for (let n = 0; n < 4; n++) {
+  const it = await staff.from('items').insert({ category: 'Clothing', title: 'Coat ' + n, condition: 'Good' }).select().single();
+  r = await client.from('requests').insert({ item_id: it.data.id, method: 'pickup' }).select();
+  if (n < 3) ok(!r.error, `open request ${n + 1} allowed`);
+  else ok(!!r.error && /open requests/.test(r.error.message), 'fourth open request blocked: ' + r.error?.message);
+}
+
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

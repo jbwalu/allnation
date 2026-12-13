@@ -1,0 +1,11 @@
+{
+  "name": "anm-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node rules.test.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.120.0"
+  }
+}

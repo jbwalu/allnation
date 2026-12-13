@@ -13,6 +13,19 @@ It is a plain static site: HTML, CSS and a little JavaScript. There is no build 
 | `js/main.js` | Phone menu and the contact form |
 | `images/hero.svg` | Placeholder for the main photo |
 | `images/favicon.svg` | Browser tab icon |
+| `donate.html` | Donors offer items with photos |
+| `items.html` | Catalogue of available items; approved clients request them |
+| `account.html` | Sign in, register, follow offers and requests |
+| `staff.html` | Staff: offers, requests, schedule, inventory, people, reports |
+| `js/config.js` | Connection to the Supabase project |
+| `supabase/migrations/` | Database tables and security rules |
+| `docs/SETUP.md` | How to switch on donations, inventory and requests |
+
+## Donations and inventory
+
+Donors offer household items such as furniture, appliances and clothes, with photos. Staff accept them, book collection and record them in stock. Approved clients browse what is available and request items for pickup or delivery.
+
+It runs on Supabase, a free hosted database with sign-in and photo storage. Follow [docs/SETUP.md](docs/SETUP.md) to switch it on. Until then the donation pages show a "not switched on yet" message.
 
 ## Preview it
 
