@@ -14,7 +14,7 @@
 
   function introHtml() {
     if (!profile) {
-      return 'To request an item, <a href="account.html?next=items.html">sign in or create an account</a> and ask to receive items. ANM will confirm your account.';
+      return 'To request items, <a href="apply.html">apply for household items</a>. Already approved? <a href="account.html?next=items.html">Sign in</a>.';
     }
     if (profile.client_status === "approved") {
       return "Choose an item to see more photos and request it. You can have up to " +
@@ -24,9 +24,9 @@
       return 'You are signed in as ANM staff. Clients request items here; you can manage requests on the <a href="staff.html">Staff page</a>.';
     }
     if (profile.client_status === "pending") {
-      return "Thank you for registering. ANM will confirm your account soon; then you can request items here.";
+      return "Thank you for applying. ANM will confirm your household soon; then you can request items here.";
     }
-    return 'To request items, <a href="account.html">ask to receive items</a> from your account page.';
+    return 'To request items, <a href="apply.html">apply for household items</a>. ANM will confirm your household.';
   }
   intro.innerHTML = introHtml();
 

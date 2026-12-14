@@ -19,8 +19,9 @@ Setup takes about 20 minutes.
 2. Open `supabase/migrations/20261213220000_donations.sql` from this repository. Copy all of it, paste it into the editor and click **Run**.
 3. You should see "Success. No rows returned".
 4. Do the same with `supabase/migrations/20261214200000_site_photos.sql`.
+5. Do the same with `supabase/migrations/20261214210000_client_applications.sql`.
 
-This creates the tables, the security rules, the private photo store for donated items and the public store for website photos.
+This creates the tables, the security rules, the private photo store for donated items, the public store for website photos, and the client application details.
 
 ## 3. Sign-in settings
 
@@ -78,8 +79,8 @@ The list of accepted and refused items is on `donate.html`. The item categories 
 | --- | --- | --- |
 | Donor | Offers an item with photos, name and phone, and chooses collection or drop-off. No account needed; with an account they can follow the offer | Donate items |
 | Staff | Accept or decline the offer, book a collection time, mark it received (it gets a reference such as ANM-0012) | Staff → Donation offers |
-| Person who needs items | Creates an account and asks to receive items | My account |
-| Staff | Approve the household (it gets a reference such as H-0004) | Staff → People |
+| Person who needs items | Fills in one application: their details, household, housing, who referred them, what they need, and agreement to the privacy notice. It creates their account at the same time | Apply for items |
+| Staff | Read the full application, then approve the household (it gets a reference such as H-0004) or decline | Staff → People |
 | Client | Browses available items and requests one for pickup or delivery | Available items |
 | Staff | Approve and book a time, then mark it completed when handed over | Staff → Client requests |
 | Staff | See every collection, pickup and delivery by day | Staff → Schedule |

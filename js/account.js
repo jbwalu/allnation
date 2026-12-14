@@ -37,6 +37,7 @@
             '<div class="row">' + field("Phone", "phone", "tel", 'autocomplete="tel"') +
             field("Postcode", "postcode", "text", 'autocomplete="postal-code"') + "</div>" +
             '<p class="meta">We only use your details to arrange donations and deliveries. We never share them.</p>' +
+            '<p class="meta">Need household items for your family? <a href="apply.html">Apply here</a> instead: it creates your account too.</p>' +
             '<div class="form-actions"><button class="btn btn-dark" type="submit">Create account</button></div>' +
             '<p class="status-line" role="status" aria-live="polite"></p></form>');
 
@@ -115,14 +116,10 @@
       return '<div class="notice">You have asked to receive items. ANM will confirm your account soon, usually within a few days.</div>';
     }
     var lead = p.client_status === "declined"
-      ? "Your earlier request to receive items was not approved. Please contact us if your situation has changed, or ask again below."
-      : "Has your family recently arrived in Northern Ireland and needs household items? Ask ANM to set up your account to request items.";
+      ? "Your earlier application was not approved. If your situation has changed, please apply again or contact us."
+      : "Has your family recently arrived in Northern Ireland and needs household items? Fill in a short application and ANM will be in touch.";
     return '<div class="notice"><p style="margin-bottom:12px">' + lead + '</p>' +
-      '<form class="form" id="apply-form" novalidate><div class="row">' +
-      '<label class="field">People in your household<input name="household_size" type="number" min="1" max="30" value="' + A.esc(p.household_size || "") + '"></label>' +
-      '<label class="field">Postcode<input name="postcode" value="' + A.esc(p.postcode || "") + '"></label></div>' +
-      '<div class="form-actions"><button class="btn btn-gold" type="submit">Ask to receive items</button></div>' +
-      '<p class="status-line" role="status" aria-live="polite"></p></form></div>';
+      '<a class="btn btn-gold" href="apply.html">Apply for household items</a></div>';
   }
 
   async function showDashboard() {
@@ -160,20 +157,6 @@
         full_name: f.full_name.value.trim(), phone: f.phone.value.trim() || null, postcode: f.postcode.value.trim() || null
       }).eq("id", p.id);
       A.setStatus(profileForm.querySelector(".status-line"), res.error ? A.friendlyError(res.error) : "Saved.", Boolean(res.error));
-    });
-
-    var applyForm = document.getElementById("apply-form");
-    if (applyForm) applyForm.addEventListener("submit", async function (e) {
-      e.preventDefault();
-      var f = applyForm.elements;
-      var size = parseInt(f.household_size.value, 10);
-      var status = applyForm.querySelector(".status-line");
-      if (!(size >= 1 && size <= 30)) { A.setStatus(status, "Please say how many people are in your household.", true); return; }
-      var res = await A.sb.from("profiles").update({
-        client_status: "pending", household_size: size, postcode: f.postcode.value.trim() || p.postcode
-      }).eq("id", p.id);
-      if (res.error) { A.setStatus(status, A.friendlyError(res.error), true); return; }
-      showDashboard();
     });
 
     loadRequests();

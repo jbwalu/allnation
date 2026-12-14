@@ -38,12 +38,38 @@ ok(!!r.error, 'member cannot make themselves staff');
 r = await client.from('profiles').update({ client_status: 'approved' }).eq('id', clientId);
 ok(!!r.error, 'member cannot approve themselves');
 r = await client.from('profiles').update({ client_status: 'pending', household_size: 4 }).eq('id', clientId);
-ok(!r.error, 'member can ask to become a client');
+ok(!!r.error, 'applying needs the application details: ' + r.error?.message);
+r = await client.from('profiles').update({ client_status: 'pending', adults: 2, children: 2, phone: '07700 900000', postcode: 'BT1 1AA',
+  housing: 'temporary', needs: ['beds'] }).eq('id', clientId);
+ok(!!r.error, 'applying needs agreement to the privacy notice');
+r = await client.from('profiles').update({ client_status: 'pending', adults: 2, children: 2, phone: '07700 900000', postcode: 'BT1 1AA',
+  housing: 'temporary', needs: ['beds'], privacy_consent_at: '2000-01-01T00:00:00Z' }).eq('id', clientId).select().single();
+ok(!r.error, 'member can apply to become a client');
+ok(r.data?.household_size === 4, 'household size follows adults and children');
+ok(r.data?.applied_at && new Date(r.data.privacy_consent_at).getFullYear() > 2000, 'server sets the application and consent times');
+r = await client.from('profiles').update({ housing: 'mansion' }).eq('id', clientId);
+ok(!!r.error, 'housing must be one of the listed answers');
 r = await staff.from('profiles').select('id');
 ok(r.data.length >= 4, 'staff see all profiles');
 r = await staff.from('profiles').update({ client_status: 'approved' }).eq('id', clientId).select().single();
 ok(r.data?.household_ref?.startsWith('H-'), 'staff approve client; household ref assigned: ' + r.data?.household_ref);
 await staff.from('profiles').update({ client_status: 'approved' }).eq('id', client2Id);
+
+console.log('Applying with a new account');
+const applicant = await user(`applicant${run}@example.com`, { full_name: 'Ana Applicant', phone: '07700 900111', postcode: 'BT12 4HQ',
+  apply: true, privacy_consent: true, adults: 1, children: 3, children_ages: '2, 5, 9', housing: 'hotel', language: 'Arabic',
+  interpreter: true, arrived_on: '2026-10-01', needs: ['beds', 'kitchen'], needs_note: 'Third floor, no lift' });
+r = await applicant.from('profiles').select('*').single();
+ok(r.data?.client_status === 'pending' && r.data.household_size === 4 && r.data.needs.length === 2 && r.data.interpreter === true,
+  'sign-up with an application saves it and waits for approval');
+ok(!!r.data?.applied_at && !!r.data?.privacy_consent_at, 'application and consent times are recorded');
+const noConsent = await user(`noconsent${run}@example.com`, { full_name: 'No Consent', apply: true, adults: 2, phone: '1', postcode: 'BT1 1AA' });
+r = await noConsent.from('profiles').select('client_status,adults').single();
+ok(r.data?.client_status === 'none' && r.data.adults === null, 'no application is saved without agreement to the privacy notice');
+const forged = await user(`forged${run}@example.com`, { full_name: 'Forged', apply: true, privacy_consent: true, adults: 2, phone: '07700 900222',
+  postcode: 'BT1 1AA', client_status: 'approved', household_ref: 'H-9999', role: 'staff' });
+r = await forged.from('profiles').select('client_status,household_ref,role').single();
+ok(r.data?.client_status === 'pending' && r.data.household_ref === null && r.data.role === 'member', 'sign-up details cannot approve or make staff');
 
 console.log('Photos');
 const path = `${donorId}/sofa.png`;

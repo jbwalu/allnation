@@ -372,6 +372,31 @@
   }
 
   // ---------------------------------------------------------------- People
+  var HOUSING_LABELS = { hotel: "Hotel or hostel", temporary: "Temporary housing", new_home: "Moving into a new home",
+    settled: "Own home, lacks basics", other: "Something else" };
+  var NEED_LABELS = { beds: "Beds and bedding", furniture: "Furniture", kitchen: "Kitchen items", appliances: "Appliances",
+    clothing: "Clothes and shoes", baby: "Baby and children's items", towels: "Towels and curtains", other: "Something else" };
+  function appDetails(p) {
+    if (!p.applied_at && !p.adults) return "";
+    function row(label, value, wide) {
+      return value ? '<div' + (wide ? ' class="wide"' : "") + "><dt>" + label + "</dt><dd>" + A.esc(value) + "</dd></div>" : "";
+    }
+    var arrived = p.arrived_on ? new Date(p.arrived_on + "T00:00:00").toLocaleDateString("en-GB", { month: "long", year: "numeric" }) : "";
+    return '<dl class="app-details">' +
+      row("Household", (p.adults || 0) + " adult" + (p.adults === 1 ? "" : "s") + ", " + (p.children || 0) + " child" + (p.children === 1 ? "" : "ren") +
+        (p.children_ages ? " (ages " + p.children_ages + ")" : "")) +
+      row("Living now", HOUSING_LABELS[p.housing] || "") +
+      row("Moving date", p.moving_on ? A.fmtDate(p.moving_on) : "") +
+      row("Arrived in NI", arrived) +
+      row("Language", (p.language || "") + (p.interpreter ? (p.language ? ", " : "") + "would like an interpreter" : "")) +
+      row("Referred by", [p.referral_org, p.referral_contact].filter(Boolean).join(" · ")) +
+      row("Address", p.address, true) +
+      row("Needs", (p.needs || []).map(function (n) { return NEED_LABELS[n] || n; }).join(", "), true) +
+      row("Notes", p.needs_note, true) +
+      row("Applied", p.applied_at ? A.fmtDate(p.applied_at, true) + (p.privacy_consent_at ? " · agreed to privacy notice" : "") : "") +
+      "</dl>";
+  }
+
   async function renderPeople() {
     var res = await A.sb.from("profiles").select("*").not("email", "is", null).order("created_at", { ascending: false }).limit(1000);
     if (res.error) { panel.innerHTML = errorBox(res.error); return; }
@@ -381,7 +406,8 @@
       (pending.map(function (p) {
         return '<div class="record" data-id="' + A.esc(p.id) + '"><div class="info"><h3>' + A.esc(p.full_name) + " " + A.badge(p.client_status) + "</h3>" +
           "<p>" + mail(p.email) + " · " + tel(p.phone) + "</p>" +
-          '<p class="meta">Household of ' + A.esc(p.household_size || "?") + " · " + A.esc(p.postcode || "no postcode") + " · registered " + A.esc(A.fmtDate(p.created_at)) + "</p></div>" +
+          '<p class="meta">Household of ' + A.esc(p.household_size || "?") + " · " + A.esc(p.postcode || "no postcode") + " · registered " + A.esc(A.fmtDate(p.created_at)) + "</p>" +
+          appDetails(p) + "</div>" +
           '<div class="actions"><button class="btn btn-dark btn-small" data-act="person-approve">Approve</button>' +
           '<button class="btn btn-danger btn-small" data-act="person-decline">Decline</button><p class="status-line" role="status"></p></div></div>';
       }).join("") || '<p class="empty-state">Nobody is waiting.</p>') + "</div>" +
@@ -390,7 +416,8 @@
       '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Postcode</th><th>Receiving items</th><th>Household</th><th>Role</th><th></th></tr></thead><tbody id="people-rows">' +
       res.data.map(function (p) {
         var self = p.id === me.id;
-        return '<tr class="record" data-id="' + A.esc(p.id) + '" data-text="' + A.esc((p.full_name + " " + (p.email || "") + " " + (p.household_ref || "")).toLowerCase()) + '"><td>' + A.esc(p.full_name) + "</td><td>" + mail(p.email) + "</td><td>" + tel(p.phone) +
+        return '<tr class="record" data-id="' + A.esc(p.id) + '" data-text="' + A.esc((p.full_name + " " + (p.email || "") + " " + (p.household_ref || "")).toLowerCase()) + '"><td>' + A.esc(p.full_name) +
+          (appDetails(p) ? '<details class="app-more"><summary>Application</summary>' + appDetails(p) + "</details>" : "") + "</td><td>" + mail(p.email) + "</td><td>" + tel(p.phone) +
           "</td><td>" + A.esc(p.postcode || "") + "</td><td>" + A.badge(p.client_status) + "</td><td>" + A.esc(p.household_ref || "") +
           (p.household_size ? " (" + A.esc(p.household_size) + ")" : "") + "</td><td>" + (p.role === "staff" ? "Staff" : "Member") + "</td><td>" +
           (self ? "" : p.role === "staff"
