@@ -69,9 +69,9 @@ a:hover { color: var(--teal-deep); }
 .btn:hover { transform: translateY(-1px); }
 .btn-gold { background: var(--gold); color: var(--teal); }
 .btn-gold:hover { background: #F5C76C; color: var(--teal); }
-.btn-outline-light { border-color: var(--white); color: var(--white); }
+.btn-outline-light { border-color: var(--white); color: var(--white); background: transparent; }
 .btn-outline-light:hover { background: var(--white); color: var(--teal); }
-.btn-outline-dark { border-color: var(--teal); color: var(--teal); }
+.btn-outline-dark { border-color: var(--teal); color: var(--teal); background: transparent; }
 .btn-outline-dark:hover { background: var(--teal); color: var(--white); }
 .btn-dark { background: var(--teal); color: var(--white); }
 .btn-dark:hover { background: var(--teal-deep); color: var(--white); }

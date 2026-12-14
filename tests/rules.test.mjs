@@ -164,5 +164,29 @@ for (let n = 0; n < 4; n++) {
   else ok(!!r.error && /open requests/.test(r.error.message), 'fourth open request blocked: ' + r.error?.message);
 }
 
+console.log('Home page top photo');
+const jpg = Buffer.from('/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q==', 'base64');
+const heroPath = `hero/test-${run}.jpg`;
+r = await donor.storage.from('site').upload(heroPath, jpg, { contentType: 'image/jpeg' });
+ok(!!r.error, 'members cannot upload website photos');
+r = await staff.storage.from('site').upload(heroPath, jpg, { contentType: 'image/jpeg' });
+ok(!r.error, 'staff upload a website photo');
+r = await donor.from('app_settings').update({ value: heroPath }).eq('key', 'hero_photo').select();
+ok(!!r.error || r.data.length === 0, 'members cannot change the home page photo');
+r = await staff.from('app_settings').update({ value: 'https://evil.example/x.jpg' }).eq('key', 'hero_photo').select();
+ok(!!r.error, 'home page photo must be a site photo path: ' + r.error?.message);
+r = await staff.from('app_settings').update({ value: heroPath }).eq('key', 'hero_photo').select().single();
+ok(r.data?.value === heroPath, 'staff choose the home page photo');
+r = await anon.from('app_settings').select('value').eq('key', 'hero_photo').single();
+ok(r.data?.value === heroPath, 'visitors read the chosen photo');
+const pub = anon.storage.from('site').getPublicUrl(heroPath).data.publicUrl;
+const res = await fetch(pub);
+ok(res.ok && (await res.arrayBuffer()).byteLength === jpg.length, 'visitors can load the photo');
+r = await donor.storage.from('site').remove([heroPath]);
+ok((await fetch(pub)).ok, 'members cannot delete website photos');
+await staff.from('app_settings').update({ value: '' }).eq('key', 'hero_photo');
+r = await staff.storage.from('site').remove([heroPath]);
+ok(!r.error && !(await fetch(pub)).ok, 'staff remove an old website photo');
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

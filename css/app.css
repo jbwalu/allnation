@@ -143,3 +143,9 @@ table.data input, table.data select { font: inherit; padding: 6px 8px; border: 1
   .dialog-inner { padding: 64px 20px 20px; }
   .nav-account { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 !important; }
 }
+
+/* Staff: website photos */
+.hint-text { color: var(--muted); max-width: 46em; margin: 8px 0 18px; }
+.hero-preview { margin: 0 0 20px; max-width: 560px; }
+.hero-preview img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+.hero-preview figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; }

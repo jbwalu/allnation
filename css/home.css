@@ -8,24 +8,29 @@
 
 section { scroll-margin-top: 16px; }
 
-/* Hero */
+/* Hero: photo behind the words, Belfast skyline drawing below.
+   --hero-photo is set by js/hero.js when staff have uploaded their own photo. */
 .hero { position: relative; background: var(--cream-warm); color: var(--teal); overflow: hidden; }
-.hero-inner {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 32px;
-  padding-top: 56px; padding-bottom: 24px;
+.hero-photo-area {
+  background-color: var(--cream-warm);
+  background-image:
+    linear-gradient(to top, var(--cream-warm) 0, var(--cream-warm) 8%, rgba(251, 240, 220, 0) 34%),
+    linear-gradient(90deg, rgba(251, 240, 220, .97) 0%, rgba(251, 240, 220, .92) 42%, rgba(251, 240, 220, .45) 60%, rgba(251, 240, 220, 0) 78%),
+    var(--hero-photo, url("../images/photo-community-1600.jpg"));
+  background-size: auto, auto, cover;
+  background-position: center, center, right 30%;
+  background-repeat: no-repeat;
 }
-.hero-text { display: grid; gap: 22px; position: relative; z-index: 1; }
+/* Hides a hairline of photo that can show at the bottom edge on some screens. */
+.hero-photo-area { position: relative; }
+.hero-photo-area::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--cream-warm); }
+.hero-inner { padding-top: 64px; padding-bottom: 96px; min-height: 470px; display: flex; align-items: center; }
+.hero-text { display: grid; gap: 22px; max-width: 560px; }
 .hero h1 { font-size: clamp(2.5rem, 5.2vw, 4rem); line-height: 1.05; letter-spacing: -.01em; }
-.hero-address { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #4A5A61; }
+.hero .lead { color: #33424A; }
+.hero-address { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #33424A; }
 .hero-address svg { color: var(--terracotta); flex: none; }
-.hero-photo {
-  width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 60% center;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to top, transparent 0, #000 18%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to top, transparent 0, #000 18%);
-  mask-composite: intersect;
-}
-.skyline { display: block; width: 100%; height: auto; color: var(--teal); opacity: .7; margin-top: -8px; }
+.skyline { position: relative; display: block; width: 100%; height: auto; color: var(--teal); opacity: .7; margin-top: -48px; }
 
 /* Household items band */
 .items-band { background: var(--teal); padding: 56px 0; }
@@ -129,13 +134,15 @@ section { scroll-margin-top: 16px; }
 
 /* Phones */
 @media (max-width: 760px) {
-  .hero-inner, .about-inner, .visit-inner, .contact-inner, .volunteer-inner { grid-template-columns: 1fr; gap: 28px; }
-  .hero-inner { padding-top: 36px; gap: 8px; }
-  .hero-photo {
-    order: -1; aspect-ratio: 16 / 10;
-    -webkit-mask-image: linear-gradient(to top, transparent 0, #000 30%);
-    mask-image: linear-gradient(to top, transparent 0, #000 30%);
+  .about-inner, .visit-inner, .contact-inner, .volunteer-inner { grid-template-columns: 1fr; gap: 28px; }
+  .hero-photo-area {
+    background-image:
+      linear-gradient(to bottom, rgba(251, 240, 220, 0) 0, rgba(251, 240, 220, 0) 38vw, var(--cream-warm) 66vw),
+      var(--hero-photo, url("../images/photo-community-900.jpg"));
+    background-size: auto, 100% auto;
+    background-position: center, top center;
   }
+  .hero-inner { padding-top: 61vw; padding-bottom: 56px; min-height: 0; }
   .items-card { flex-direction: column; align-items: flex-start; padding: 26px; }
   .items-icon { width: 90px; height: 82px; }
   .about { padding-top: 56px; }

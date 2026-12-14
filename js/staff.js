@@ -17,7 +17,7 @@
 
   var TABS = [
     ["offers", "Donation offers"], ["requests", "Client requests"], ["schedule", "Schedule"],
-    ["inventory", "Inventory"], ["people", "People"], ["reports", "Reports"]
+    ["inventory", "Inventory"], ["people", "People"], ["reports", "Reports"], ["website", "Website"]
   ];
   var current = "offers";
   area.innerHTML =
@@ -39,7 +39,7 @@
     panel.setAttribute("aria-labelledby", "tab-" + name);
     panel.innerHTML = '<p class="empty-state">Loading…</p>';
     ({ offers: renderOffers, requests: renderRequests, schedule: renderSchedule,
-       inventory: renderInventory, people: renderPeople, reports: renderReports })[name]();
+       inventory: renderInventory, people: renderPeople, reports: renderReports, website: renderWebsite })[name]();
     refreshCounts();
   }
 
@@ -449,6 +449,68 @@
   }
 
   function stat(n, label) { return '<div class="stat"><div class="n">' + n + '</div><div class="l">' + A.esc(label) + "</div></div>"; }
+
+  // ---------------------------------------------------------------- Website
+  var STANDARD_HERO = "images/photo-community-1600.jpg";
+
+  async function renderWebsite(note) {
+    var res = await A.sb.from("app_settings").select("value").eq("key", "hero_photo").maybeSingle();
+    if (res.error) { panel.innerHTML = errorBox(res.error); return; }
+    var current = (res.data && res.data.value) || "";
+    var url = A.heroUrl(current);
+    panel.innerHTML =
+      '<div class="panel"><h2>Home page top photo</h2>' +
+      '<p class="hint-text">This photo sits behind the heading at the top of the home page. Use a wide (landscape) photo. ' +
+      'The left side is covered by the heading, so a photo with the people towards the right works best. ' +
+      'Only use photos where the people shown have agreed to be on the website.</p>' +
+      '<figure class="hero-preview"><img src="' + A.esc(url || STANDARD_HERO) + '" alt="Current home page top photo"><figcaption>' +
+      (url ? "Now showing: your uploaded photo." : "Now showing: the standard photo.") + "</figcaption></figure>" +
+      '<form class="form" id="hero-form" novalidate>' +
+      '<label class="field">New photo <span class="hint">JPEG, PNG or WebP. It is resized for the web before upload.</span>' +
+      '<input name="photo" type="file" accept="image/jpeg,image/png,image/webp" required></label>' +
+      '<div class="form-actions"><button class="btn btn-dark" type="submit">Upload and use this photo</button>' +
+      (url ? '<button class="btn btn-outline-dark" type="button" id="hero-reset">Go back to the standard photo</button>' : "") +
+      '</div><p class="status-line" role="status" aria-live="polite"></p></form></div>';
+
+    var form = document.getElementById("hero-form");
+    var status = form.querySelector(".status-line");
+    if (note) A.setStatus(status, note);
+
+    async function useHero(path) {
+      var upd = await A.sb.from("app_settings").update({ value: path }).eq("key", "hero_photo");
+      if (upd.error) throw upd.error;
+      if (current) await A.sb.storage.from("site").remove([current]);
+    }
+
+    form.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      var file = form.elements.photo.files[0];
+      if (!file) { A.setStatus(status, "Please choose a photo.", true); return; }
+      var buttons = form.querySelectorAll("button");
+      buttons.forEach(function (b) { b.disabled = true; });
+      A.setStatus(status, "Uploading…");
+      var path = null;
+      try {
+        var blob = await A.resizeImage(file, 2000);
+        path = "hero/" + crypto.randomUUID() + ".jpg";
+        var up = await A.sb.storage.from("site").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) { path = null; throw up.error; }
+        await useHero(path);
+        renderWebsite("Saved. The home page now shows this photo.");
+      } catch (err) {
+        if (path) await A.sb.storage.from("site").remove([path]);
+        A.setStatus(status, A.friendlyError(err), true);
+        buttons.forEach(function (b) { b.disabled = false; });
+      }
+    });
+
+    var reset = document.getElementById("hero-reset");
+    if (reset) reset.addEventListener("click", async function () {
+      reset.disabled = true;
+      try { await useHero(""); renderWebsite("Saved. The home page now shows the standard photo."); }
+      catch (err) { A.setStatus(status, A.friendlyError(err), true); reset.disabled = false; }
+    });
+  }
 
   show("offers");
 })();

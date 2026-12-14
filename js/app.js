@@ -86,13 +86,13 @@
     return paths.map(function (p) { return urlCache[p] || ""; });
   }
 
-  // Shrinks a phone photo to at most 1600px and saves it as JPEG before upload.
-  function resizeImage(file) {
+  // Shrinks a phone photo to at most 1600px (or maxSize) and saves it as JPEG before upload.
+  function resizeImage(file, maxSize) {
     return new Promise(function (resolve, reject) {
       var img = new Image();
       var url = URL.createObjectURL(file);
       img.onload = function () {
-        var max = 1600;
+        var max = maxSize || 1600;
         var scale = Math.min(1, max / Math.max(img.width, img.height));
         var canvas = document.createElement("canvas");
         canvas.width = Math.round(img.width * scale);
@@ -126,6 +126,12 @@
       paths.push(path);
     }
     return paths;
+  }
+
+  // Home page top photo: the path staff chose, as a public address, or null for the standard photo.
+  var HERO_PATH = /^hero\/[A-Za-z0-9-]+\.jpg$/;
+  function heroUrl(path) {
+    return sb && HERO_PATH.test(path || "") ? sb.storage.from("site").getPublicUrl(path).data.publicUrl : null;
   }
 
   // Only plain page names are allowed as a return address after signing in.
@@ -162,6 +168,6 @@
     sb: sb, ready: ready, CATEGORIES: CATEGORIES, CONDITIONS: CONDITIONS, STATUS_LABELS: STATUS_LABELS,
     esc: esc, fmtDate: fmtDate, badge: badge, setStatus: setStatus, friendlyError: friendlyError,
     notConfigured: notConfigured, getUser: getUser, getProfile: getProfile, photoUrls: photoUrls,
-    uploadPhotos: uploadPhotos, safeNext: safeNext, options: options
+    uploadPhotos: uploadPhotos, resizeImage: resizeImage, heroUrl: heroUrl, safeNext: safeNext, options: options
   };
 })();

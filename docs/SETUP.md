@@ -18,8 +18,9 @@ Setup takes about 20 minutes.
 1. In the project, open **SQL Editor** → **New query**.
 2. Open `supabase/migrations/20261213220000_donations.sql` from this repository. Copy all of it, paste it into the editor and click **Run**.
 3. You should see "Success. No rows returned".
+4. Do the same with `supabase/migrations/20261214200000_site_photos.sql`.
 
-This creates the tables, the security rules and the private photo store.
+This creates the tables, the security rules, the private photo store for donated items and the public store for website photos.
 
 ## 3. Sign-in settings
 
@@ -84,6 +85,7 @@ The list of accepted and refused items is on `donate.html`. The item categories 
 | Staff | See every collection, pickup and delivery by day | Staff → Schedule |
 | Staff | View stock, storage locations, add walk-in donations, download a CSV | Staff → Inventory |
 | Staff | Monthly items in and out, households helped | Staff → Reports |
+| Staff | Change the photo behind the top of the home page | Staff → Website |
 
 These things happen automatically:
 - When a request is approved, the item is reserved and other households' requests for it are declined.
