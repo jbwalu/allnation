@@ -196,6 +196,48 @@ main > section:last-child { padding-bottom: 72px; }
 }
 
 @media (max-width: 520px) {
-  .cards { grid-template-columns: 1fr; }
   .lead { font-size: 17px; }
+}
+
+/* Phones: a clean top section, and card groups as one row you swipe sideways */
+@media (max-width: 760px) {
+  /* Top: photo, then the words on the page itself (no box) */
+  .hero-inner { padding-top: calc(66vw + 8px); padding-bottom: 40px; }
+  .hero-text {
+    background: none; border: 0; box-shadow: none; border-radius: 0; padding: 0 4px;
+    -webkit-backdrop-filter: none; backdrop-filter: none; gap: 12px;
+  }
+  .hero h1 { font-size: 30px; line-height: 1.12; }
+  .hero-text .lead { font-size: 16.5px; line-height: 1.55; }
+  .hero-text .button-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+  .hero-text .button-row .btn { width: 100%; justify-content: center; padding: 10px 12px; }
+  .hero-text .hero-address { font-size: 14px; }
+  .skyline { margin-top: -20px; }
+
+  /* Swipe rows */
+  .cards, .items-grid {
+    display: grid; grid-auto-flow: column; grid-template-columns: none;
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch; scrollbar-width: none;
+  }
+  .cards::-webkit-scrollbar, .items-grid::-webkit-scrollbar { display: none; }
+  .cards > *, .items-grid > * { scroll-snap-align: start; }
+
+  .what .glass { padding-left: 0; padding-right: 0; }
+  .what h2 { margin-bottom: 20px; padding: 0 20px; }
+  .cards { grid-auto-columns: 72%; gap: 12px; padding: 4px 20px 18px; scroll-padding-left: 20px; margin-bottom: -10px; }
+  .cards .card, .items-grid .items-card { box-shadow: 0 6px 14px rgba(15, 59, 76, .08); }
+  .card { padding: 20px 18px 66px; gap: 6px; }
+  .card h3 { font-size: 19px; }
+  .card p { font-size: 15px; }
+  .card-icon { width: 40px; height: 40px; margin-bottom: 2px; }
+  .card-arrow { left: 18px; bottom: 18px; }
+
+  .items-grid { grid-auto-columns: 86%; gap: 12px; padding: 14px 14px 18px; scroll-padding-left: 14px; }
+  .items-card { padding: 22px 20px; gap: 12px; }
+  .items-card h2 { font-size: 24px; }
+  .items-card p { margin: 6px 0 16px; font-size: 15.5px; }
+  .items-icon { width: 72px; height: 66px; }
+  .items-actions { gap: 10px 16px; }
+  .items-actions .btn { min-height: 44px; padding: 10px 20px; }
 }
