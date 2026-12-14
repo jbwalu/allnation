@@ -1,0 +1,83 @@
+/* All Nations Ministries Belfast: glass look for the donation, catalogue, account and staff pages.
+   Matches the home page: soft colour washes that stay put, a frosted header, and frosted panels. */
+
+body.glass-page { background: var(--cream-warm); }
+body.glass-page::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 10% 18%, rgba(242, 184, 75, .55), rgba(242, 184, 75, 0) 38%),
+    radial-gradient(circle at 92% 30%, rgba(29, 84, 104, .38), rgba(29, 84, 104, 0) 40%),
+    radial-gradient(circle at 22% 88%, rgba(181, 69, 43, .32), rgba(181, 69, 43, 0) 38%),
+    radial-gradient(circle at 78% 92%, rgba(242, 184, 75, .4), rgba(242, 184, 75, 0) 36%),
+    radial-gradient(circle at 55% 55%, rgba(227, 238, 240, .9), rgba(227, 238, 240, 0) 45%),
+    var(--cream-warm);
+}
+
+/* Frosted header that stays at the top */
+.glass-page .site-header {
+  position: sticky; top: 0; z-index: 20;
+  background: rgba(255, 255, 255, .62); border-bottom: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 6px 24px rgba(15, 59, 76, .08);
+  -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* Page title: dark glass panel lined up with the content below */
+.glass-page .page-head { background: none; padding: 28px 24px 0; }
+.glass-page .page-head .container {
+  max-width: 1112px; padding: 40px 44px 44px; border-radius: 28px;
+  background: rgba(15, 59, 76, .86); border: 1px solid rgba(255, 255, 255, .22);
+  box-shadow: 0 24px 60px rgba(15, 59, 76, .25), inset 0 1px 0 rgba(255, 255, 255, .18);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+}
+.glass-page .page-head a { color: var(--gold); }
+.glass-page .page-body { padding: 28px 24px 88px; }
+
+/* Main frosted panels */
+.glass-page .panel, .glass-page .stat, .glass-page .table-wrap, .glass-page .record:not(tr), .glass-page .item-card {
+  background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .8);
+  box-shadow: 0 18px 48px rgba(15, 59, 76, .11), inset 0 1px 0 rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+}
+.glass-page .panel { border-radius: 24px; padding: 32px; }
+.glass-page .item-card:hover { border-color: var(--teal); }
+
+/* Lighter layers inside a panel: no second blur */
+.glass-page .notice { background: rgba(227, 238, 240, .72); border: 1px solid rgba(255, 255, 255, .75); }
+.glass-page .notice.is-warn { background: rgba(252, 235, 221, .82); }
+.glass-page .choice label { background: rgba(255, 255, 255, .7); }
+.glass-page .field input, .glass-page .field select, .glass-page .field textarea { background: rgba(255, 255, 255, .88); }
+.glass-page table.data th { background: rgba(255, 255, 255, .55); }
+.glass-page .panel .record, .glass-page .panel .table-wrap, .glass-page .panel .stat {
+  background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+
+/* Tabs on a frosted strip */
+.glass-page .tabs {
+  background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .8); border-radius: 18px;
+  padding: 4px 8px; box-shadow: 0 10px 30px rgba(15, 59, 76, .08);
+  -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%);
+}
+.glass-page .tab { margin-bottom: 0; }
+
+/* Item window */
+.glass-page dialog.item-dialog {
+  background: rgba(251, 247, 239, .9); border: 1px solid rgba(255, 255, 255, .8); border-radius: 24px;
+  -webkit-backdrop-filter: blur(24px) saturate(150%); backdrop-filter: blur(24px) saturate(150%);
+}
+.glass-page dialog.item-dialog::backdrop { background: rgba(10, 39, 51, .45); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+
+/* Browsers without blur: solid colours so text stays easy to read */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-page .site-header { background: var(--white); }
+  .glass-page .page-head .container { background: var(--teal); }
+  .glass-page .panel, .glass-page .stat, .glass-page .table-wrap, .glass-page .record:not(tr),
+  .glass-page .item-card, .glass-page .tabs { background: rgba(255, 255, 255, .93); }
+  .glass-page dialog.item-dialog { background: var(--cream); }
+}
+
+@media (max-width: 760px) {
+  .glass-page .page-head { padding: 16px 14px 0; }
+  .glass-page .page-head .container { padding: 28px 22px 30px; border-radius: 22px; }
+  .glass-page .page-body { padding-left: 14px; padding-right: 14px; padding-top: 20px; }
+  .glass-page .panel { padding: 22px 18px; border-radius: 20px; }
+}
