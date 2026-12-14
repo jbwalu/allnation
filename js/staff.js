@@ -123,7 +123,7 @@
         '<div class="info"><h3>' + A.esc(o.title) + " " + A.badge(o.status) + "</h3>" +
         '<p class="meta">' + A.esc(o.category) + " · " + A.esc(o.condition) + " · offered " + A.esc(A.fmtDate(o.created_at)) + "</p>" +
         (o.description ? "<p>" + A.esc(o.description) + "</p>" : "") +
-        "<p><strong>Donor:</strong> " + A.esc(d.full_name) + " · " + tel(o.contact_phone || d.phone) + " · " + mail(d.email) + "</p>" +
+        "<p><strong>Donor:</strong> " + A.esc(o.donor_name || d.full_name) + (d.email ? "" : " (no account)") + " · " + tel(o.contact_phone || d.phone) + " · " + mail(o.donor_email || d.email) + "</p>" +
         "<p>" + where + "</p>" +
         (o.preferred_dates ? "<p><strong>Available:</strong> " + A.esc(o.preferred_dates) + "</p>" : "") +
         (o.scheduled_at ? "<p><strong>Booked:</strong> " + A.esc(A.fmtDate(o.scheduled_at, true)) + "</p>" : "") +
@@ -239,7 +239,7 @@
   // ---------------------------------------------------------------- Schedule
   async function renderSchedule() {
     var res = await Promise.all([
-      A.sb.from("offers").select("id,title,method,address,postcode,contact_phone,scheduled_at,status,profiles(full_name,phone)")
+      A.sb.from("offers").select("id,title,method,address,postcode,contact_phone,donor_name,scheduled_at,status,profiles(full_name,phone)")
         .eq("status", "scheduled").not("scheduled_at", "is", null),
       A.sb.from("requests").select("id,method,delivery_address,scheduled_at,status,items(ref,title,location),profiles(full_name,phone,household_ref)")
         .in("status", ["approved", "scheduled"]),
@@ -250,7 +250,7 @@
     res[0].data.forEach(function (o) {
       var d = o.profiles || {};
       events.push({ at: o.scheduled_at, kind: o.method === "collection" ? "Collect from donor" : "Donor drop-off",
-        who: d.full_name, phone: o.contact_phone || d.phone,
+        who: o.donor_name || d.full_name, phone: o.contact_phone || d.phone,
         where: o.method === "collection" ? o.address + (o.postcode ? ", " + o.postcode : "") : "NCM House", what: o.title });
     });
     var unscheduled = 0;
@@ -373,7 +373,7 @@
 
   // ---------------------------------------------------------------- People
   async function renderPeople() {
-    var res = await A.sb.from("profiles").select("*").order("created_at", { ascending: false }).limit(1000);
+    var res = await A.sb.from("profiles").select("*").not("email", "is", null).order("created_at", { ascending: false }).limit(1000);
     if (res.error) { panel.innerHTML = errorBox(res.error); return; }
     var pending = res.data.filter(function (p) { return p.client_status === "pending"; });
     panel.innerHTML =

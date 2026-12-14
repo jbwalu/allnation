@@ -5,16 +5,13 @@
   var area = document.getElementById("offer-area");
   if (!A.ready) { A.notConfigured(area); return; }
 
+  // No account is needed. Signed-in donors can follow their offer under My account.
   var user = await A.getUser();
-  if (!user) {
-    area.innerHTML =
-      '<p style="margin-bottom:16px">Please sign in or create a free account first, so we can keep you updated about your offer.</p>' +
-      '<div class="form-actions"><a class="btn btn-dark" href="account.html?next=donate.html">Sign in or create an account</a></div>';
-    return;
-  }
-  var profile = await A.getProfile();
+  var profile = user ? await A.getProfile() : null;
 
   area.innerHTML =
+    (user ? "" : '<p class="notice" style="margin-bottom:20px">No account needed. Already have one? ' +
+      '<a href="account.html?next=donate.html">Sign in</a> to follow your offer online.</p>') +
     '<form class="form" id="offer-form" novalidate>' +
       '<div class="row">' +
         '<label class="field">What is it?<input name="title" required maxlength="120" placeholder="e.g. Double wardrobe, white"></label>' +
@@ -32,6 +29,10 @@
       '</fieldset>' +
       '<div id="collection-fields" class="form">' +
         '<label class="field">Collection address<textarea name="address" rows="2" autocomplete="street-address"></textarea></label>' +
+      '</div>' +
+      '<div class="row">' +
+        '<label class="field">Your name<input name="donor_name" autocomplete="name" maxlength="120" value="' + A.esc(profile && profile.full_name) + '"></label>' +
+        '<label class="field">Email <span class="hint">optional</span><input name="donor_email" type="email" autocomplete="email" maxlength="200" value="' + A.esc(profile && profile.email) + '"></label>' +
       '</div>' +
       '<div class="row">' +
         '<label class="field">Postcode<input name="postcode" autocomplete="postal-code" value="' + A.esc(profile && profile.postcode) + '"></label>' +
@@ -71,6 +72,7 @@
       files.length === 0 ? "Please add at least one photo." :
       files.length > 6 ? "Please choose no more than 6 photos." :
       method === "collection" && !f.address.value.trim() ? "Please give the collection address." :
+      !f.donor_name.value.trim() ? "Please give your name." :
       !f.contact_phone.value.trim() ? "Please give a phone number so we can arrange a time." : "";
     if (problem) { A.setStatus(status, problem, true); return; }
 
@@ -78,7 +80,16 @@
     button.disabled = true;
     A.setStatus(status, "Uploading photos…");
     var paths = [];
+    var guest = !user;
     try {
+      if (guest) {
+        // A temporary sign-in, ended as soon as the offer is sent.
+        var session = (await A.sb.auth.getSession()).data.session;
+        if (!session) {
+          var signIn = await A.sb.auth.signInAnonymously();
+          if (signIn.error) throw new Error("We could not send your offer just now. Please try again in a few minutes, or email anm.belfast@gmail.com.");
+        }
+      }
       paths = await A.uploadPhotos(files);
       A.setStatus(status, "Sending your offer…");
       var res = await A.sb.from("offers").insert({
@@ -90,17 +101,22 @@
         method: method,
         address: method === "collection" ? f.address.value.trim() : null,
         postcode: f.postcode.value.trim() || null,
+        donor_name: f.donor_name.value.trim(),
+        donor_email: f.donor_email.value.trim() || null,
         contact_phone: f.contact_phone.value.trim(),
         preferred_dates: f.preferred_dates.value.trim() || null
       });
       if (res.error) throw res.error;
+      if (guest) await A.sb.auth.signOut();
       area.innerHTML =
         '<div class="notice"><strong>Thank you!</strong> We have your offer and will be in touch to arrange ' +
         (method === "collection" ? "a collection time" : "a drop-off time") + '. ' +
-        'You can follow it under <a href="account.html">My account</a>.</div>' +
+        (guest ? "We will contact you by phone" + (f.donor_email.value.trim() ? " or email" : "") + "."
+               : 'You can follow it under <a href="account.html">My account</a>.') + '</div>' +
         '<div class="form-actions" style="margin-top:16px"><a class="btn btn-outline-dark" href="donate.html">Offer another item</a></div>';
     } catch (err) {
       if (paths.length) await A.sb.storage.from("photos").remove(paths);
+      if (guest) await A.sb.auth.signOut();
       A.setStatus(status, A.friendlyError(err), true);
       button.disabled = false;
     }

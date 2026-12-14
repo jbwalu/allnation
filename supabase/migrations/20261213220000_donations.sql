@@ -93,6 +93,11 @@ begin
      or new.email is distinct from old.email then
     raise exception 'Only ANM staff can change this.';
   end if;
+  -- A temporary donor sign-in cannot ask to receive items.
+  if new.client_status is distinct from old.client_status
+     and coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false) then
+    raise exception 'Please create an account to ask for items.';
+  end if;
   if new.client_status is distinct from old.client_status
      and not (new.client_status = 'pending' and old.client_status in ('none', 'declined')) then
     raise exception 'Only ANM staff can approve client accounts.';
@@ -111,7 +116,10 @@ create trigger set_updated_at before update on public.profiles
 
 create table public.offers (
   id              uuid primary key default gen_random_uuid(),
+  -- Donors without an account get a temporary sign-in that ends after the offer is sent.
   donor_id        uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  donor_name      text check (length(donor_name) <= 120),
+  donor_email     text check (length(donor_email) <= 200),
   category        text not null check (category in
                     ('Furniture', 'Appliances', 'Clothing', 'Bedding and linen', 'Kitchenware',
                      'Baby and children', 'Electronics', 'Other')),
@@ -146,6 +154,21 @@ begin
       new.scheduled_at := null;
       new.staff_note := null;
       new.item_id := null;
+      -- Contact details come from the form, or from the donor's account when left blank.
+      select coalesce(nullif(trim(new.donor_name), ''), p.full_name),
+             coalesce(nullif(trim(new.donor_email), ''), p.email),
+             coalesce(nullif(trim(new.contact_phone), ''), p.phone)
+        into new.donor_name, new.donor_email, new.contact_phone
+        from public.profiles p where p.id = auth.uid();
+      if coalesce(trim(new.donor_name), '') = '' then
+        raise exception 'Please give your name.';
+      end if;
+      if coalesce(trim(new.contact_phone), '') = '' then
+        raise exception 'Please give a phone number so we can arrange a time.';
+      end if;
+      if exists (select 1 from unnest(new.photos) ph where split_part(ph, '/', 1) <> auth.uid()::text) then
+        raise exception 'Please upload the photos again.';
+      end if;
     end if;
     if new.method = 'collection' and coalesce(trim(new.address), '') = '' then
       raise exception 'Please give the address we should collect from.';

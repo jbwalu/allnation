@@ -30,6 +30,8 @@ Open **Authentication** → **URL Configuration**:
 
 Leave **Confirm email** switched on (Authentication → Providers → Email). New users then have to click a link in an email before they can sign in.
 
+Donors can offer items without an account. For that, turn on **Authentication** → **Sign In / Providers** → **Allow anonymous sign-ins**, and save. The donate page then gives each guest donor a temporary sign-in that ends as soon as the offer is sent. Supabase limits these to 30 an hour from one internet address, which keeps out most automated spam. Guest sign-ins can't ask to receive items, and they don't appear in the staff People list.
+
 Supabase's built-in email sender only sends a few emails an hour, which is fine for testing. Before launch, set up your own sender under **Authentication** → **Emails** → **SMTP Settings**. A free Brevo account works, or a Microsoft 365 mailbox.
 
 ## 4. Connect the website
@@ -73,7 +75,7 @@ The list of accepted and refused items is on `donate.html`. The item categories 
 
 | Who | What they do | Where |
 | --- | --- | --- |
-| Donor | Creates an account, offers an item with photos, and chooses collection or drop-off | Donate items |
+| Donor | Offers an item with photos, name and phone, and chooses collection or drop-off. No account needed; with an account they can follow the offer | Donate items |
 | Staff | Accept or decline the offer, book a collection time, mark it received (it gets a reference such as ANM-0012) | Staff → Donation offers |
 | Person who needs items | Creates an account and asks to receive items | My account |
 | Staff | Approve the household (it gets a reference such as H-0004) | Staff → People |

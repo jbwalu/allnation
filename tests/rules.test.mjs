@@ -82,6 +82,33 @@ ok(r.data.status === 'received', 'donor sees offer as received');
 r = await anon.storage.from('photos').createSignedUrl(path, 60);
 ok(!r.error, 'visitors can see photos of available items');
 
+console.log('Donors without an account');
+{
+  const guest = createClient(URL, ANON, { auth: { persistSession: false } });
+  let g = await guest.auth.signInAnonymously();
+  ok(!g.error, 'guest donor gets a temporary sign-in');
+  const guestId = g.data.user.id;
+  const gpath = `${guestId}/kettle.png`;
+  g = await guest.storage.from('photos').upload(gpath, png, { contentType: 'image/png' });
+  ok(!g.error, 'guest uploads a photo to own folder');
+  g = await guest.from('offers').insert({ category: 'Kitchenware', title: 'Kettle', condition: 'Good', method: 'drop_off', photos: [gpath], contact_phone: '0700 1' });
+  ok(!!g.error && /name/.test(g.error.message), 'guest offer without a name rejected: ' + g.error?.message);
+  g = await guest.from('offers').insert({ category: 'Kitchenware', title: 'Kettle', condition: 'Good', method: 'drop_off', photos: [gpath], donor_name: 'Gus Guest' });
+  ok(!!g.error && /phone/.test(g.error.message), 'guest offer without a phone rejected: ' + g.error?.message);
+  g = await guest.from('offers').insert({ category: 'Kitchenware', title: 'Kettle', condition: 'Good', method: 'drop_off', photos: [path], donor_name: 'Gus Guest', contact_phone: '0700 1' });
+  ok(!!g.error, "guest cannot attach someone else's photo");
+  g = await guest.from('offers').insert({ category: 'Kitchenware', title: 'Kettle', condition: 'Good', method: 'drop_off', photos: [gpath], donor_name: 'Gus Guest', donor_email: 'gus@example.com', contact_phone: '0700 1', status: 'received' });
+  ok(!g.error, 'guest offer saved with name and phone');
+  g = await staff.from('offers').select('status,donor_name,donor_email,contact_phone').eq('title', 'Kettle').single();
+  ok(g.data?.status === 'submitted' && g.data.donor_name === 'Gus Guest' && g.data.donor_email === 'gus@example.com', 'staff see the guest offer and contact details');
+  g = await guest.from('profiles').update({ client_status: 'pending' }).eq('id', guestId);
+  ok(!!g.error, 'guest sign-in cannot ask to receive items');
+  g = await staff.from('profiles').select('id').not('email', 'is', null);
+  ok(!g.data.some((p) => p.id === guestId), 'guest sign-in is left out of the staff people list');
+  g = await donor.from('offers').select('donor_name,contact_phone').eq('title', 'Grey sofa').single();
+  ok(g.data?.donor_name === 'Dana Donor' && g.data.contact_phone === '0700', 'member offer takes name and phone from the account');
+}
+
 console.log('Catalogue and requests');
 r = await anon.from('items').select('ref,title,status');
 ok(r.data.some((i) => i.id === itemId || i.title === 'Grey sofa'), 'visitors can browse available items');

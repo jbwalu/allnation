@@ -60,7 +60,9 @@
   async function getUser() {
     if (!sb) return null;
     var res = await sb.auth.getSession();
-    return res.data.session ? res.data.session.user : null;
+    var user = res.data.session ? res.data.session.user : null;
+    // A temporary sign-in used to send one donation offer is not an account.
+    return user && !user.is_anonymous ? user : null;
   }
 
   async function getProfile(force) {
@@ -110,7 +112,8 @@
   }
 
   async function uploadPhotos(files) {
-    var user = await getUser();
+    var session = (await sb.auth.getSession()).data.session;
+    var user = session && session.user;
     var paths = [];
     for (var i = 0; i < files.length; i++) {
       var blob = await resizeImage(files[i]);
