@@ -19,7 +19,7 @@ section { scroll-margin-top: 16px; }
 .hero-address { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #4A5A61; }
 .hero-address svg { color: var(--terracotta); flex: none; }
 .hero-photo {
-  width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover;
+  width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 60% center;
   -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to top, transparent 0, #000 18%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent 0, #000 22%), linear-gradient(to top, transparent 0, #000 18%);
@@ -47,7 +47,7 @@ section { scroll-margin-top: 16px; }
 .about { background: var(--cream-light); padding: 80px 0 48px; }
 .about-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: center; }
 .about-text { display: grid; gap: 18px; justify-items: start; }
-.about-photo { width: 100%; height: auto; border-radius: 18px; }
+.about-photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 18px; }
 .since {
   display: flex; align-items: center; justify-content: center; gap: 12px;
   margin-top: 56px; padding-top: 28px; border-top: 1px solid var(--line-warm);
@@ -100,8 +100,9 @@ section { scroll-margin-top: 16px; }
 
 /* Volunteer */
 .volunteer { background: var(--cream-light); padding: 56px 0; border-bottom: 1px solid var(--line); }
-.volunteer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; }
-.volunteer .lead { margin-top: 8px; }
+.volunteer-inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); align-items: center; gap: 48px; }
+.volunteer-photo { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 18px; }
+.volunteer-text { display: grid; gap: 16px; justify-items: start; }
 
 /* Contact */
 .contact { background: var(--cream); padding: 72px 0 80px; }
@@ -128,7 +129,7 @@ section { scroll-margin-top: 16px; }
 
 /* Phones */
 @media (max-width: 760px) {
-  .hero-inner, .about-inner, .visit-inner, .contact-inner { grid-template-columns: 1fr; }
+  .hero-inner, .about-inner, .visit-inner, .contact-inner, .volunteer-inner { grid-template-columns: 1fr; gap: 28px; }
   .hero-inner { padding-top: 36px; gap: 8px; }
   .hero-photo {
     order: -1; aspect-ratio: 16 / 10;

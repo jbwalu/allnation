@@ -9,9 +9,10 @@ It is a plain static site: HTML, CSS and a little JavaScript. There is no build 
 | Path | What it is |
 | --- | --- |
 | `index.html` | The homepage |
-| `css/styles.css` | All styling, colours and the phone layout |
+| `css/styles.css` | Shared styling, colours and the phone menu |
+| `css/home.css` | Homepage layout |
 | `js/main.js` | Phone menu and the contact form |
-| `images/hero.svg` | Placeholder for the main photo |
+| `images/photo-*.jpg` | Homepage photos (stock, see `images/PHOTO-CREDITS.md`) |
 | `images/favicon.svg` | Browser tab icon |
 | `donate.html` | Donors offer items with photos |
 | `items.html` | Catalogue of available items; approved clients request them |
@@ -39,7 +40,7 @@ Then visit http://localhost:8000.
 
 ## Common changes
 
-- **Main photo:** add a photo as `images/hero.jpg` (about 1600 × 1280 pixels, landscape), then change `src="images/hero.svg"` to `src="images/hero.jpg"` in `index.html`.
+- **Photos:** the homepage uses stock photos from Pexels. To swap in ANM's own photos (with permission from the people shown), add a large and a small copy to `images/` (about 1600 and 900 pixels wide, landscape) and change `src` and `srcset` on the matching `<img>` in `index.html`.
 - **Colours:** edit the values at the top of `css/styles.css` (`--teal`, `--gold`, `--terracotta` and so on).
 - **Contact email:** it appears in `index.html` in the Contact section and in the form's `data-to` attribute.
 
