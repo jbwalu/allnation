@@ -14,18 +14,28 @@ section { scroll-margin-top: 16px; }
 .hero-photo-area {
   background-color: var(--cream-warm);
   background-image:
-    linear-gradient(to top, var(--cream-warm) 0, var(--cream-warm) 8%, rgba(251, 240, 220, 0) 34%),
-    linear-gradient(90deg, rgba(251, 240, 220, .97) 0%, rgba(251, 240, 220, .92) 42%, rgba(251, 240, 220, .45) 60%, rgba(251, 240, 220, 0) 78%),
+    linear-gradient(to top, var(--cream-warm) 0, var(--cream-warm) 7%, rgba(251, 240, 220, 0) 26%),
     var(--hero-photo, url("../images/photo-community-1600.jpg"));
-  background-size: auto, auto, cover;
-  background-position: center, center, right 30%;
+  background-size: auto, cover;
+  background-position: center, center 30%;
   background-repeat: no-repeat;
 }
 /* Hides a hairline of photo that can show at the bottom edge on some screens. */
 .hero-photo-area { position: relative; }
 .hero-photo-area::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 4px; background: var(--cream-warm); }
-.hero-inner { padding-top: 64px; padding-bottom: 96px; min-height: 470px; display: flex; align-items: center; }
-.hero-text { display: grid; gap: 22px; max-width: 560px; }
+.hero-inner { padding-top: 48px; padding-bottom: 88px; min-height: 480px; display: flex; align-items: center; }
+/* Frosted glass panel behind the words, so any photo stays readable. */
+.hero-text {
+  display: grid; gap: 20px; max-width: 600px; padding: 36px 42px; border-radius: 26px;
+  background: rgba(251, 247, 239, .7);
+  border: 1px solid rgba(255, 255, 255, .7);
+  box-shadow: 0 20px 50px rgba(15, 59, 76, .18), inset 0 1px 0 rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hero-text { background: rgba(251, 247, 239, .92); }
+}
 .hero h1 { font-size: clamp(2.5rem, 5.2vw, 4rem); line-height: 1.05; letter-spacing: -.01em; }
 .hero .lead { color: #33424A; }
 .hero-address { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #33424A; }
@@ -137,12 +147,13 @@ section { scroll-margin-top: 16px; }
   .about-inner, .visit-inner, .contact-inner, .volunteer-inner { grid-template-columns: 1fr; gap: 28px; }
   .hero-photo-area {
     background-image:
-      linear-gradient(to bottom, rgba(251, 240, 220, 0) 0, rgba(251, 240, 220, 0) 38vw, var(--cream-warm) 66vw),
+      linear-gradient(to bottom, rgba(251, 240, 220, 0) 0, rgba(251, 240, 220, 0) 52vw, var(--cream-warm) 67vw),
       var(--hero-photo, url("../images/photo-community-900.jpg"));
     background-size: auto, 100% auto;
-    background-position: center, top center;
+    background-position: center, center top;
   }
-  .hero-inner { padding-top: 61vw; padding-bottom: 56px; min-height: 0; }
+  .hero-inner { padding-top: 42vw; padding-bottom: 64px; min-height: 0; }
+  .hero-text { padding: 28px 22px; border-radius: 22px; }
   .items-card { flex-direction: column; align-items: flex-start; padding: 26px; }
   .items-icon { width: 90px; height: 82px; }
   .about { padding-top: 56px; }
