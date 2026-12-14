@@ -1,4 +1,5 @@
 /* Donation, catalogue, account and staff pages */
+[hidden] { display: none !important; }
 
 .page-head { background: var(--teal); color: var(--white); }
 .page-head .container { padding-top: 40px; padding-bottom: 48px; }

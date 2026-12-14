@@ -113,7 +113,7 @@
         '</strong>. <a href="items.html">Browse available items</a>.</div>';
     }
     if (p.client_status === "pending") {
-      return '<div class="notice">You have asked to receive items. ANM will confirm your account soon, usually within a few days.</div>';
+      return '<div class="notice"><strong>We have your application.</strong> ANM will contact you soon, usually within a few working days. <a href="apply.html">See what happens next</a>.</div>';
     }
     var lead = p.client_status === "declined"
       ? "Your earlier application was not approved. If your situation has changed, please apply again or contact us."
