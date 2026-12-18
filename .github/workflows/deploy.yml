@@ -73,8 +73,17 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           # The key's public fingerprint, to compare with the server's authorized_keys (safe to show).
           if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/dev/null; then
-            echo "::error::SERVER_SSH_KEY is not a usable private key (it must be the whole key, without a passphrase)."
-            exit 1
+            # Also accept the key stored base64-encoded.
+            if printf '%s' "$SERVER_SSH_KEY" | base64 -d 2>/dev/null | tr -d '\r' > ~/.ssh/deploy_key.b64 \
+              && ssh-keygen -y -P '' -f ~/.ssh/deploy_key.b64 > ~/.ssh/deploy_key.pub 2>/dev/null; then
+              mv ~/.ssh/deploy_key.b64 ~/.ssh/deploy_key
+            else
+              # Only the format is shown, never the key itself.
+              echo "Key format: first line '$(head -n 1 ~/.ssh/deploy_key | cut -c1-40)', $(wc -l < ~/.ssh/deploy_key) lines."
+              grep -q 'ENCRYPTED\|Proc-Type' ~/.ssh/deploy_key && echo "The key has a passphrase."
+              echo "::error::SERVER_SSH_KEY is not a usable private key. It must be the whole private key file, from -----BEGIN to -----END, without a passphrase."
+              exit 1
+            fi
           fi
           echo "Deploy key: $(ssh-keygen -l -f ~/.ssh/deploy_key.pub)"
           ssh-keyscan -p "${SERVER_PORT:-22}" -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
