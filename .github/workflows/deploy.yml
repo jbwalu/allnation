@@ -1,0 +1,89 @@
+# Tests the website, then puts it live on the server.
+# Server access comes from the repository secrets SERVER_HOST, SERVER_USER and SERVER_SSH_KEY
+# (optional: SERVER_PORT, default 22). The server side is deploy/remote.sh.
+name: Test and deploy
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: anministries
+          POSTGRES_PASSWORD: testpass
+          POSTGRES_DB: anministries_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U anministries" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: anministries
+      PGPASSWORD: testpass
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pgsql, pdo_pgsql, mbstring, fileinfo
+          tools: composer:v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+          php artisan key:generate
+      - name: Check who may read and change what
+        run: bash tests/rules/run.sh
+
+  deploy:
+    needs: test
+    # Only the main branch goes live.
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connect to the server
+        env:
+          SERVER_HOST: ${{ secrets.SERVER_HOST }}
+          SERVER_USER: ${{ secrets.SERVER_USER }}
+          SERVER_SSH_KEY: ${{ secrets.SERVER_SSH_KEY }}
+          SERVER_PORT: ${{ secrets.SERVER_PORT }}
+        run: |
+          if [ -z "$SERVER_HOST" ] || [ -z "$SERVER_USER" ] || [ -z "$SERVER_SSH_KEY" ]; then
+            echo "::error::Add the SERVER_HOST, SERVER_USER and SERVER_SSH_KEY secrets to the repository."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "${SERVER_PORT:-22}" -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          {
+            echo "Host server"
+            echo "  HostName $SERVER_HOST"
+            echo "  User $SERVER_USER"
+            echo "  Port ${SERVER_PORT:-22}"
+            echo "  IdentityFile ~/.ssh/deploy_key"
+            echo "  IdentitiesOnly yes"
+            echo "  ServerAliveInterval 30"
+          } > ~/.ssh/config
+      - name: Upload the release
+        run: |
+          git archive --format=tar.gz "$GITHUB_SHA" \
+            | ssh server "mkdir -p /var/www/anministries/releases && cat > /var/www/anministries/releases/$GITHUB_SHA.tar.gz"
+      - name: Install it and switch the live site
+        run: ssh server "bash -s -- $GITHUB_SHA" < deploy/remote.sh
