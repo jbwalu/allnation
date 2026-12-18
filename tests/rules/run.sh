@@ -11,7 +11,7 @@ PORT="${PORT:-8780}"
 PGOPTIONS=--client-min-messages=warning psql -qc "drop schema public cascade; create schema public;"
 php artisan migrate --force --quiet
 rm -rf storage/app/private/photos storage/app/private/site
-php -S "127.0.0.1:$PORT" -t public vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php > storage/logs/test-server.log 2>&1 &
+(cd public && exec php -S "127.0.0.1:$PORT" ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php) > storage/logs/test-server.log 2>&1 &
 SERVER=$!
 finish() {
   status=$?
