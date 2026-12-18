@@ -69,8 +69,14 @@ jobs:
             exit 1
           fi
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$SERVER_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SERVER_SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # The key's public fingerprint, to compare with the server's authorized_keys (safe to show).
+          if ! ssh-keygen -y -P '' -f ~/.ssh/deploy_key > ~/.ssh/deploy_key.pub 2>/dev/null; then
+            echo "::error::SERVER_SSH_KEY is not a usable private key (it must be the whole key, without a passphrase)."
+            exit 1
+          fi
+          echo "Deploy key: $(ssh-keygen -l -f ~/.ssh/deploy_key.pub)"
           ssh-keyscan -p "${SERVER_PORT:-22}" -H "$SERVER_HOST" >> ~/.ssh/known_hosts 2>/dev/null
           {
             echo "Host server"
